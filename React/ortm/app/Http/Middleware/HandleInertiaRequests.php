@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ALaUne;
+use App\Models\CommuniqueConseilMinistre;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -42,6 +45,16 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Partage des données "À la une" sur toutes les pages
+            'aLaUne' => ALaUne::active()->orderBy('ordre')->get()->toArray(),
+            // Partage des communiqués du Conseil des Ministres sur toutes les pages (cache 5 minutes)
+            'communiques' => Cache::remember('communiques.global', 300, function () {
+                return CommuniqueConseilMinistre::active()
+                    ->orderedByDate()
+                    ->take(5)
+                    ->get()
+                    ->toArray();
+            }),
         ];
     }
 }
